@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTA Orange Line – Malden Center</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 16px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .orange-pill {
+    background: #E87722;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: #9090a0;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* ── Leave-now banner ── */
+  .leave-banner {
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.4s;
+  }
+  .leave-banner.urgent   { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
+  .leave-banner.soon     { background: #78350f; color: #fcd34d; border: 1px solid #f59e0b; }
+  .leave-banner.ok       { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+  .leave-banner.loading  { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+  .leave-icon { font-size: 20px; }
+
+  /* ── Train rows ── */
+  .trains-section { margin-bottom: 14px; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #6060a0;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .train-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #252540;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    border-left: 4px solid #E87722;
+  }
+  .train-dest {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .train-time {
+    font-size: 13px;
+    color: #a0a0c0;
+    margin-top: 2px;
+  }
+  .train-countdown {
+    font-size: 22px;
+    font-weight: 700;
+    color: #E87722;
+    white-space: nowrap;
+    min-width: 60px;
+    text-align: right;
+  }
+  .train-countdown.imminent { color: #ef4444; }
+  .train-countdown.close    { color: #f59e0b; }
+
+  /* ── Walk time note ── */
+  .walk-note {
+    font-size: 11px;
+    color: #5a5a7a;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  /* ── Alerts ── */
+  .alerts-section { }
+  .alert-item {
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    display: flex;
+    gap: 8px;
+  }
+  .alert-item.severe  { background: #3b0a0a; border-left: 4px solid #ef4444; color: #fca5a5; }
+  .alert-item.warning { background: #2d1b00; border-left: 4px solid #f59e0b; color: #fcd34d; }
+  .alert-item.info    { background: #0c1a2e; border-left: 4px solid #3b82f6; color: #93c5fd; }
+  .alert-dot { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-route-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .badge-orange { background: #E87722; color: #fff; }
+  .badge-red    { background: #DA291C; color: #fff; }
+  .badge-blue   { background: #003DA5; color: #fff; }
+  .badge-green  { background: #00843D; color: #fff; }
+  .badge-silver { background: #7C878E; color: #fff; }
+  .badge-cr     { background: #80276C; color: #fff; }
+
+  .no-alerts {
+    background: #1a2a1a;
+    border-left: 4px solid #22c55e;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: #86efac;
+    font-size: 13px;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 12px;
+    font-size: 10px;
+    color: #404060;
+    text-align: center;
+  }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid #334155;
+    border-top-color: #E87722;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="header">
+  <span class="orange-pill">Orange Line</span>
+  <span class="header-title">Malden Center</span>
+  <span class="header-sub" id="last-updated">Loading…</span>
+</div>
+
+<!-- ── LEAVE BANNER ── -->
+<div class="leave-banner loading" id="leave-banner">
+  <span class="leave-icon">🚶</span>
+  <span id="leave-text"><span class="spinner"></span> Calculating departure…</span>
+</div>
+
+<!-- ── TRAIN LIST ── -->
+<div class="trains-section">
+  <div class="section-label">Next trains → Forest Hills</div>
+  <div id="train-list">
+    <div class="train-row">
+      <div><div class="train-dest">Loading…</div></div>
+      <div class="train-countdown"><span class="spinner"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="walk-note">&#9674; 10-min walk from your house to Malden Center Station</div>
+
+<!-- ── ALERTS ── -->
+<div class="alerts-section">
+  <div class="section-label">System Alerts</div>
+  <div id="alerts-list">
+    <div class="train-row" style="border-left-color:#334155;">
+      <span class="spinner"></span> Loading alerts…
+    </div>
+  </div>
+</div>
+
+<div class="footer">Data: MBTA V3 API &bull; Refreshes every 45 sec &bull; <span id="footer-time"></span></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  CONFIGURATION – edit these if needed
+// ─────────────────────────────────────────────
+const MBTA_API_KEY   = '674cf8c2b7bb4370ae29a093656ce474'; // Replace with your key from https://api-v3.mbta.com/
+const STOP_ID        = 'place-mlmnl';            // Malden Center station ID
+const ROUTE_ID       = 'Orange';
+const DIRECTION_ID   = 0;                        // 0 = Forest Hills (southbound), 1 = Oak Grove
+const WALK_MINUTES   = 10;                       // Walk time from home to station
+const MAX_TRAINS     = 5;                        // How many upcoming trains to show
+const REFRESH_SEC    = 45;                       // Refresh interval in seconds
+
+// ─────────────────────────────────────────────
+//  API helpers
+// ─────────────────────────────────────────────
+const API_BASE = 'https://api-v3.mbta.com';
+const hdrs = MBTA_API_KEY !== '674cf8c2b7bb4370ae29a093656ce474'
+  ? { 'x-api-key': MBTA_API_KEY }
+  : {};
+
+function apiUrl(path, params) {
+  const url = new URL(API_BASE + path);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  return url.toString();
+}
+
+// ─────────────────────────────────────────────
+//  FETCH PREDICTIONS  (real-time departures)
+// ─────────────────────────────────────────────
+async function fetchPredictions() {
+  const url = apiUrl('/predictions', {
+    'filter[stop]'        : STOP_ID,
+    'filter[route]'       : ROUTE_ID,
+    'filter[direction_id]': DIRECTION_ID,
+    'include'             : 'trip',
+    'sort'                : 'departure_time',
+    'page[limit]'         : 20
+  });
+  const r = await fetch(url, { headers: hdrs });
+  if (!r.ok) throw new Error(`Predictions HTTP ${r.status}`);
+  return r.json();
+}
+
+// ─────────────────────────────────────────────
+//  FETCH SCHEDULES  (fallback when no live data)
+// ─────────────────────────────────────────────
+async function fetchSchedules() {
+  const now = new Date();
+  const date = now.toISOString().slice(0, 10);
+  const url = apiUrl('/schedules', {
+    'filter[stop]'        : STOP_ID,
+    'filter[route]'       : ROUTE_ID,
+    'filter[direction_id]': DIRECTION_ID,
+    'filter[date]'        : date,
+    'filter[min_time]'    : now.toTimeString().slice(0,5),
+    'include'             : 'trip',
+    'sort'                : 'departure_time',
+    'page[limit]'         : 20
+  });
+  const r = await fetch(url, { headers: hdrs });
+  if (!r.ok) throw new Error(`Schedules HTTP ${r.status}`);
+  return r.json();
+}
+
+// ─────────────────────────────────────────────
+//  FETCH ALERTS  (all subway lines)
+// ─────────────────────────────────────────────
+async function fetchAlerts() {
+  const url = apiUrl('/alerts', {
+    'filter[route_type]' : '1',       // Subway
+    'filter[activity]'   : 'BOARD',
+  });
+  const r = await fetch(url, { headers: hdrs });
+  if (!r.ok) throw new Error(`Alerts HTTP ${r.status}`);
+  return r.json();
+}
+
+// ─────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────
+function minutesUntil(iso) {
+  if (!iso) return null;
+  return Math.round((new Date(iso) - new Date()) / 60000);
+}
+
+function fmtTime(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function countdownLabel(mins) {
+  if (mins === null) return '—';
+  if (mins <= 0)     return 'NOW';
+  if (mins === 1)    return '1 min';
+  return `${mins} min`;
+}
+
+function countdownClass(mins) {
+  if (mins === null || mins <= 1) return 'imminent';
+  if (mins <= 4)                  return 'close';
+  return '';
+}
+
+function routeBadge(routeId) {
+  const map = {
+    Orange: ['badge-orange','Orange'],
+    Red   : ['badge-red','Red'],
+    Blue  : ['badge-blue','Blue'],
+    'Green-B': ['badge-green','Green-B'], 'Green-C': ['badge-green','Green-C'],
+    'Green-D': ['badge-green','Green-D'], 'Green-E': ['badge-green','Green-E'],
+    Green : ['badge-green','Green'],
+  };
+  const [cls, label] = map[routeId] || ['badge-silver', routeId];
+  return `<span class="alert-route-badge ${cls}">${label}</span>`;
+}
+
+function alertSeverity(effect) {
+  const severe = ['SUSPENSION','NO_SERVICE','SHUTTLE','DETOUR'];
+  const warn   = ['DELAY','SLOW','SIGNIFICANT_DELAYS','STOP_CLOSURE','STATION_CLOSURE'];
+  if (severe.includes(effect)) return 'severe';
+  if (warn.includes(effect))   return 'warning';
+  return 'info';
+}
+
+function alertIcon(sev) {
+  if (sev === 'severe')  return '🔴';
+  if (sev === 'warning') return '⚠️';
+  return 'ℹ️';
+}
+
+// ─────────────────────────────────────────────
+//  RENDER TRAINS
+// ─────────────────────────────────────────────
+function renderTrains(departures) {
+  const now   = new Date();
+  const el    = document.getElementById('train-list');
+  const banner= document.getElementById('leave-banner');
+  const leaveT= document.getElementById('leave-text');
+
+  if (!departures.length) {
+    el.innerHTML = `<div class="train-row" style="border-left-color:#334155;color:#6060a0;">No upcoming departures found.</div>`;
+    banner.className = 'leave-banner loading';
+    leaveT.textContent = 'No trains found – check schedule.';
+    return;
+  }
+
+  // Build rows
+  el.innerHTML = departures.slice(0, MAX_TRAINS).map(d => {
+    const mins = minutesUntil(d.dept);
+    const cc   = countdownClass(mins);
+    return `
+      <div class="train-row">
+        <div>
+          <div class="train-dest">→ Forest Hills</div>
+          <div class="train-time">${fmtTime(d.dept)}</div>
+        </div>
+        <div class="train-countdown ${cc}">${countdownLabel(mins)}</div>
+      </div>`;
+  }).join('');
+
+  // Leave-now logic: first train you can still catch (mins >= WALK_MINUTES)
+  const catchable = departures.filter(d => {
+    const m = minutesUntil(d.dept);
+    return m !== null && m >= WALK_MINUTES;
+  });
+
+  const next = catchable[0];
+  if (!next) {
+    banner.className = 'leave-banner urgent';
+    leaveT.innerHTML = `🏃 Leave <strong>NOW</strong> – next catchable train is very soon!`;
+    return;
+  }
+
+  const minsToTrain  = minutesUntil(next.dept);
+  const minsToLeave  = minsToTrain - WALK_MINUTES;
+  const leaveAt      = new Date(now.getTime() + minsToLeave * 60000);
+  const leaveAtStr   = leaveAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const trainTimeStr = fmtTime(next.dept);
+
+  if (minsToLeave <= 0) {
+    banner.className = 'leave-banner urgent';
+    leaveT.innerHTML = `🏃 <strong>Leave now!</strong> Train departs at ${trainTimeStr}`;
+  } else if (minsToLeave <= 5) {
+    banner.className = 'leave-banner soon';
+    leaveT.innerHTML = `⚡ Leave in <strong>${minsToLeave} min</strong> (at ${leaveAtStr}) for the ${trainTimeStr} train`;
+  } else {
+    banner.className = 'leave-banner ok';
+    leaveT.innerHTML = `Leave at <strong>${leaveAtStr}</strong> to catch the ${trainTimeStr} train`;
+  }
+}
+
+// ─────────────────────────────────────────────
+//  RENDER ALERTS
+// ─────────────────────────────────────────────
+function renderAlerts(alerts) {
+  const el = document.getElementById('alerts-list');
+
+  // Only keep current, effect-bearing alerts; sort severe first
+  const relevant = alerts
+    .filter(a => a.attributes.effect && a.attributes.effect !== 'UNKNOWN_EFFECT')
+    .sort((a, b) => {
+      const order = { SUSPENSION: 0, NO_SERVICE: 0, SHUTTLE: 1, DELAY: 2, SLOW: 3 };
+      return (order[a.attributes.effect] ?? 9) - (order[b.attributes.effect] ?? 9);
+    });
+
+  if (!relevant.length) {
+    el.innerHTML = `<div class="no-alerts">✔ No active alerts – all lines operating normally.</div>`;
+    return;
+  }
+
+  el.innerHTML = relevant.slice(0, 6).map(a => {
+    const attr  = a.attributes;
+    const sev   = alertSeverity(attr.effect);
+    const icon  = alertIcon(sev);
+    const routes = (a.relationships?.routes?.data || [])
+      .map(r => routeBadge(r.id)).join('');
+    const header = attr.header || attr.short_header || 'Service alert';
+    return `
+      <div class="alert-item ${sev}">
+        <span class="alert-dot">${icon}</span>
+        <span>${routes}<strong>${effectLabel(attr.effect)}</strong> – ${header}</span>
+      </div>`;
+  }).join('');
+}
+
+function effectLabel(e) {
+  const m = {
+    SUSPENSION: 'Suspension', NO_SERVICE: 'No Service', SHUTTLE: 'Shuttle Bus',
+    DELAY: 'Delay', SLOW: 'Slowdowns', SIGNIFICANT_DELAYS: 'Significant Delays',
+    STOP_CLOSURE: 'Stop Closure', STATION_CLOSURE: 'Station Closure',
+    DETOUR: 'Detour', EXTRA_SERVICE: 'Extra Service', SCHEDULE_CHANGE: 'Schedule Change',
+    SERVICE_CHANGE: 'Service Change', SNOW_ROUTE: 'Snow Route',
+    DOCK_CLOSURE: 'Dock Closure', ELEVATOR_CLOSURE: 'Elevator Out',
+    ESCALATOR_CLOSURE: 'Escalator Out', POLICY_CHANGE: 'Policy Change',
+  };
+  return m[e] || e.replace(/_/g,' ');
+}
+
+// ─────────────────────────────────────────────
+//  MAIN REFRESH LOOP
+// ─────────────────────────────────────────────
+async function refresh() {
+  const now = new Date();
+  document.getElementById('last-updated').textContent =
+    'Updated ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  document.getElementById('footer-time').textContent = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  // ── Trains ──
+  try {
+    const predData = await fetchPredictions();
+    let departures = [];
+
+    if (predData.data && predData.data.length > 0) {
+      // Build trip headsign lookup from included
+      const tripMap = {};
+      (predData.included || []).forEach(inc => {
+        if (inc.type === 'trip') tripMap[inc.id] = inc.attributes.headsign;
+      });
+
+      departures = predData.data
+        .filter(p => p.attributes.departure_time)
+        .filter(p => new Date(p.attributes.departure_time) > new Date())
+        .map(p => ({
+          dept    : p.attributes.departure_time,
+          headsign: tripMap[p.relationships?.trip?.data?.id] || 'Forest Hills'
+        }))
+        .sort((a, b) => new Date(a.dept) - new Date(b.dept));
+    }
+
+    // Fall back to schedule if no live predictions
+    if (departures.length === 0) {
+      const schedData = await fetchSchedules();
+      departures = (schedData.data || [])
+        .filter(s => s.attributes.departure_time)
+        .filter(s => new Date(s.attributes.departure_time) > new Date())
+        .map(s => ({ dept: s.attributes.departure_time, headsign: 'Forest Hills' }))
+        .sort((a, b) => new Date(a.dept) - new Date(b.dept));
+    }
+
+    renderTrains(departures);
+  } catch (err) {
+    console.error('Train fetch error:', err);
+    document.getElementById('train-list').innerHTML =
+      `<div class="train-row" style="border-left-color:#ef4444;color:#fca5a5;">⚠ Could not load train data. Check API key.</div>`;
+  }
+
+  // ── Alerts ──
+  try {
+    const alertData = await fetchAlerts();
+    renderAlerts(alertData.data || []);
+  } catch (err) {
+    console.error('Alert fetch error:', err);
+    document.getElementById('alerts-list').innerHTML =
+      `<div class="train-row" style="border-left-color:#334155;color:#6060a0;">Could not load alerts.</div>`;
+  }
+}
+
+// Run immediately, then on interval
+refresh();
+setInterval(refresh, REFRESH_SEC * 1000);
+</script>
+</body>
+</html>
